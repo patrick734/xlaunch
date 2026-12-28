@@ -11,9 +11,9 @@ import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 
-import {XLaunchpad} from "../src/XLaunchpad.sol";
-import {XLaunchRouter} from "../src/XLaunchRouter.sol";
-import {XLaunchBuyBurn} from "../src/XLaunchBuyBurn.sol";
+import {XorbitLaunchpad} from "../src/XorbitLaunchpad.sol";
+import {XorbitRouter} from "../src/XorbitRouter.sol";
+import {XorbitBuyBurn} from "../src/XorbitBuyBurn.sol";
 
 contract Stray is ERC20 {
     constructor(address to) ERC20("Stray", "STRAY") {
@@ -21,7 +21,7 @@ contract Stray is ERC20 {
     }
 }
 
-contract XLaunchBuyBurnTest is Test {
+contract XorbitBuyBurnTest is Test {
     using StateLibrary for IPoolManager;
     using PoolIdLibrary for PoolKey;
 
@@ -32,9 +32,9 @@ contract XLaunchBuyBurnTest is Test {
     uint160 constant FLAGS = Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_SWAP_FLAG
         | Hooks.AFTER_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
 
-    XLaunchpad pad;
-    XLaunchRouter router;
-    XLaunchBuyBurn bb;
+    XorbitLaunchpad pad;
+    XorbitRouter router;
+    XorbitBuyBurn bb;
     address owner = makeAddr("owner");
     address wallet = makeAddr("team-wallet");
     address team = makeAddr("lnch-creator");
@@ -45,7 +45,7 @@ contract XLaunchBuyBurnTest is Test {
     function setUp() public {
         vm.createSelectFork(vm.envString("XLAYER_RPC_URL"), FORK_BLOCK);
         address hook = address(uint160(0x5e9100000000000000000000000000000000) << 14 | FLAGS);
-        XLaunchpad.Config memory c = XLaunchpad.Config({
+        XorbitLaunchpad.Config memory c = XorbitLaunchpad.Config({
             startTick: 196_200,
             platformBps: 100,
             snipeBps: 9_900,
@@ -54,10 +54,10 @@ contract XLaunchBuyBurnTest is Test {
             maxDevBuy: 1 ether,
             paused: false
         });
-        deployCodeTo("XLaunchpad.sol:XLaunchpad", abi.encode(PM, owner, makeAddr("old-treasury"), c), hook);
-        pad = XLaunchpad(payable(hook));
-        router = new XLaunchRouter(pad);
-        bb = new XLaunchBuyBurn(pad, owner, wallet, 5_000);
+        deployCodeTo("XorbitLaunchpad.sol:XorbitLaunchpad", abi.encode(PM, owner, makeAddr("old-treasury"), c), hook);
+        pad = XorbitLaunchpad(payable(hook));
+        router = new XorbitRouter(pad);
+        bb = new XorbitBuyBurn(pad, owner, wallet, 5_000);
         vm.prank(owner);
         pad.setTreasury(address(bb));
         vm.deal(team, 10 ether);
@@ -68,7 +68,7 @@ contract XLaunchBuyBurnTest is Test {
     function launch(address who, string memory symbol, uint16 tax) internal returns (address token) {
         vm.prank(who);
         token = pad.launch{value: 0.001 ether}(
-            XLaunchpad.LaunchParams({
+            XorbitLaunchpad.LaunchParams({
                 name: symbol, symbol: symbol, image: "", description: "", buyTaxBps: tax, sellTaxBps: tax
             })
         );
@@ -123,7 +123,7 @@ contract XLaunchBuyBurnTest is Test {
         bb.payTreasury();
         assertEq(wallet.balance, 0.0005 ether);
         assertEq(bb.toTreasury(), 0);
-        vm.expectRevert(XLaunchBuyBurn.Nothing.selector);
+        vm.expectRevert(XorbitBuyBurn.Nothing.selector);
         bb.payTreasury();
     }
 
@@ -132,7 +132,7 @@ contract XLaunchBuyBurnTest is Test {
     function test_waitsUntilTokenIsSet() public {
         launch(creator, "OTHER", 300);
         assertEq(bb.nextBuy(), 0);
-        vm.expectRevert(XLaunchBuyBurn.NotTradable.selector);
+        vm.expectRevert(XorbitBuyBurn.NotTradable.selector);
         bb.buyAndBurn();
         bb.harvest();
         assertEq(bb.toBurn(), 0.0005 ether); // the burn share waits here
@@ -143,7 +143,7 @@ contract XLaunchBuyBurnTest is Test {
         vm.prank(owner);
         bb.setToken(lnch);
         assertEq(bb.nextBuy(), 0);
-        vm.expectRevert(XLaunchBuyBurn.TooEarly.selector);
+        vm.expectRevert(XorbitBuyBurn.TooEarly.selector);
         bb.buyAndBurn();
     }
 
@@ -218,7 +218,7 @@ contract XLaunchBuyBurnTest is Test {
         assertEq(IERC20(lnch).balanceOf(DEAD) - deadBefore, got);
         assertEq(bb.totalBurned(), got);
 
-        vm.expectRevert(XLaunchBuyBurn.NotTradable.selector);
+        vm.expectRevert(XorbitBuyBurn.NotTradable.selector);
         bb.sweep(IERC20(lnch));
         Stray s = new Stray(address(bb));
         bb.sweep(s);
@@ -234,13 +234,13 @@ contract XLaunchBuyBurnTest is Test {
 
         address stray = address(new Stray(alice));
         vm.prank(owner);
-        vm.expectRevert(XLaunchBuyBurn.NotACoin.selector);
+        vm.expectRevert(XorbitBuyBurn.NotACoin.selector);
         bb.setToken(stray);
 
         address lnch = launch(team, "LNCH", 0);
         vm.startPrank(owner);
         bb.setToken(lnch);
-        vm.expectRevert(XLaunchBuyBurn.AlreadySet.selector);
+        vm.expectRevert(XorbitBuyBurn.AlreadySet.selector);
         bb.setToken(lnch);
         vm.stopPrank();
     }
@@ -255,18 +255,18 @@ contract XLaunchBuyBurnTest is Test {
         assertEq(bb.toBurn(), 0.0015 ether);
 
         vm.prank(owner);
-        vm.expectRevert(XLaunchBuyBurn.BadShare.selector);
+        vm.expectRevert(XorbitBuyBurn.BadShare.selector);
         bb.setBurnShare(10_001);
     }
 
     function test_cannotRenounce() public {
         vm.prank(owner);
-        vm.expectRevert(XLaunchBuyBurn.CannotRenounce.selector);
+        vm.expectRevert(XorbitBuyBurn.CannotRenounce.selector);
         bb.renounceOwnership();
     }
 
     function test_unlockCallbackOnlyFromPoolManager() public {
-        vm.expectRevert(XLaunchBuyBurn.NotPoolManager.selector);
+        vm.expectRevert(XorbitBuyBurn.NotPoolManager.selector);
         bb.unlockCallback("");
     }
 }

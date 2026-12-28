@@ -13,8 +13,8 @@ function address(name: string, value: string | undefined): Address {
   return getAddress(v);
 }
 
-export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || "inkLaunch";
-/** Public address of the site, e.g. https://inklaunch.fun. Used for share previews and the sitemap. */
+export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || "Xorbit";
+/** Public address of the site, e.g. https://xorbit.fun. Used for share previews and the sitemap. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
 
 /** Who runs the site and how to reach them. All optional; the legal pages and footer adapt to what is set. */
@@ -47,7 +47,7 @@ export const chain = defineChain({
 export const SUPPLY = 1_000_000_000;
 export const TICK_SPACING = 200;
 
-/** The Uniswap v4 pool of a Sepia coin: OKB/token, fee taken by the launchpad hook. */
+/** The Uniswap v4 pool of an Xorbit coin: OKB/token, fee taken by the launchpad hook. */
 export const poolKey = (token: Address) =>
   ({
     currency0: "0x0000000000000000000000000000000000000000",

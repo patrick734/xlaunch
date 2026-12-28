@@ -15,9 +15,9 @@ import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 
-import {XLaunchpad} from "./XLaunchpad.sol";
+import {XorbitLaunchpad} from "./XorbitLaunchpad.sol";
 
-/// @title XLaunchBuyBurn
+/// @title XorbitBuyBurn
 /// @notice The launchpad's treasury. Everything the protocol earns lands here (the platform fee on every trade and
 ///         launch, and any OKB sent to it, such as swap fees). A fixed share of it buys the platform token in its own
 ///         pool and sends what it bought to the dead address, where no one can ever move it; the rest goes to the
@@ -26,7 +26,7 @@ import {XLaunchpad} from "./XLaunchpad.sol";
 ///         The platform token is a coin of this launchpad, set once by the owner. Until it's set, the burn share waits
 ///         here. Anyone can run a buyback. Each run moves the price by at most about 1%, and what it doesn't spend
 ///         waits for the next run, so a large pile of fees is spent over several runs instead of all at once.
-contract XLaunchBuyBurn is IUnlockCallback, Ownable2Step, ReentrancyGuard {
+contract XorbitBuyBurn is IUnlockCallback, Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
     using StateLibrary for IPoolManager;
     using PoolIdLibrary for PoolKey;
@@ -38,7 +38,7 @@ contract XLaunchBuyBurn is IUnlockCallback, Ownable2Step, ReentrancyGuard {
     uint256 public constant SQRT_PRICE_STEP = 10_050;
     address public constant DEAD = 0x000000000000000000000000000000000000dEaD;
 
-    XLaunchpad public immutable launchpad;
+    XorbitLaunchpad public immutable launchpad;
     IPoolManager public immutable poolManager;
 
     address public treasury;
@@ -74,7 +74,7 @@ contract XLaunchBuyBurn is IUnlockCallback, Ownable2Step, ReentrancyGuard {
     error TransferFailed();
     error CannotRenounce();
 
-    constructor(XLaunchpad launchpad_, address owner_, address treasury_, uint256 burnShareBps_) Ownable(owner_) {
+    constructor(XorbitLaunchpad launchpad_, address owner_, address treasury_, uint256 burnShareBps_) Ownable(owner_) {
         if (treasury_ == address(0)) revert ZeroAddress();
         if (burnShareBps_ > BPS) revert BadShare();
         launchpad = launchpad_;

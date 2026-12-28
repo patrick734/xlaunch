@@ -99,7 +99,7 @@ const COIN_SELECT = `SELECT c.*,
   (SELECT COUNT(*) FROM trades t WHERE t.token = c.token AND t.ts >= $since) AS trades_24h,
   COALESCE((SELECT price FROM trades t WHERE t.token = c.token AND t.ts < $since ORDER BY t.ts DESC LIMIT 1),
     c.launch_price) AS price_24h_ago
-  FROM coins c LEFT JOIN uploads u ON c.image LIKE 'xlaunch:%' AND u.id = substr(c.image, 7)
+  FROM coins c LEFT JOIN uploads u ON c.image LIKE 'xorbit:%' AND u.id = substr(c.image, 7)
   WHERE c.token NOT IN (SELECT value FROM json_each($hidden))`;
 
 /** Trades newest first in chain order: block, then log index within the block. */
@@ -115,7 +115,7 @@ export function startApi(env: Env, db: DatabaseSync, feed: Feed, usd: () => UsdP
   const allowUpload = rateLimiter(env.UPLOADS_PER_HOUR);
   const allowSwap = rateLimiter(env.SWAPS_PER_HOUR);
   const ourCoins = db.prepare(`SELECT c.token, c.image, u.image AS hash FROM coins c
-    LEFT JOIN uploads u ON c.image LIKE 'xlaunch:%' AND u.id = substr(c.image, 7)
+    LEFT JOIN uploads u ON c.image LIKE 'xorbit:%' AND u.id = substr(c.image, 7)
     WHERE c.token IN (SELECT value FROM json_each(?))`);
 
   /**

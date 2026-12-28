@@ -1,4 +1,4 @@
-/** Every XLaunch coin has a fixed supply of one billion. */
+/** Every Xorbit coin has a fixed supply of one billion. */
 export const SUPPLY_TOKENS = 1_000_000_000;
 const Q96 = 2 ** 96;
 

@@ -1,4 +1,4 @@
-# Putting xLaunch live on a VPS
+# Putting Xorbit live on a VPS
 
 This sets up one Ubuntu server (22.04 or 24.04) that runs everything:
 
@@ -34,34 +34,34 @@ node -v
 
 `node -v` should print v22.13 or newer.
 
-## 2. A user for xLaunch, and the code
+## 2. A user for Xorbit, and the code
 
 The repo is private, so the server gets its own read-only deploy key.
 
 ```sh
-useradd --system --create-home --home-dir /var/lib/xlaunch --shell /bin/bash xlaunch
-sudo -u xlaunch mkdir -p -m 700 /var/lib/xlaunch/.ssh
-sudo -u xlaunch ssh-keygen -t ed25519 -N "" -f /var/lib/xlaunch/.ssh/id_ed25519 -C xlaunch-vps
-cat /var/lib/xlaunch/.ssh/id_ed25519.pub
+useradd --system --create-home --home-dir /var/lib/xorbit --shell /bin/bash xorbit
+sudo -u xorbit mkdir -p -m 700 /var/lib/xorbit/.ssh
+sudo -u xorbit ssh-keygen -t ed25519 -N "" -f /var/lib/xorbit/.ssh/id_ed25519 -C xorbit-vps
+cat /var/lib/xorbit/.ssh/id_ed25519.pub
 ```
 
-Copy the printed line into GitHub: **patrick734/xlaunch → Settings → Deploy keys → Add deploy key** (leave "Allow write access" off). Then:
+Copy the printed line into GitHub: **patrick734/xorbit → Settings → Deploy keys → Add deploy key** (leave "Allow write access" off). Then:
 
 ```sh
-mkdir -p /opt/xlaunch && chown xlaunch:xlaunch /opt/xlaunch
-sudo -u xlaunch bash -c 'ssh-keyscan github.com >> ~/.ssh/known_hosts && git clone git@github.com:patrick734/xlaunch.git /opt/xlaunch'
+mkdir -p /opt/xorbit && chown xorbit:xorbit /opt/xorbit
+sudo -u xorbit bash -c 'ssh-keyscan github.com >> ~/.ssh/known_hosts && git clone git@github.com:patrick734/xorbit.git /opt/xorbit'
 ```
 
 ## 3. Deploy the contracts (once)
 
-Switch to the xlaunch user and install Foundry:
+Switch to the xorbit user and install Foundry:
 
 ```sh
-sudo -iu xlaunch
+sudo -iu xorbit
 curl -L https://foundry.paradigm.xyz | bash
 ~/.foundry/bin/foundryup
 export PATH="$HOME/.foundry/bin:$PATH"
-cd /opt/xlaunch/contracts
+cd /opt/xorbit/contracts
 npm ci --no-audit --no-fund
 git clone --depth 1 --branch v1.10.0 https://github.com/foundry-rs/forge-std lib/forge-std
 forge build
@@ -76,13 +76,13 @@ Run the tests against a fork of live X Layer, then put the deployer key into an 
 ```sh
 set -a; source .env; set +a
 forge test
-cast wallet import xlaunch-deployer --interactive
+cast wallet import xorbit-deployer --interactive
 ```
 
 Deploy, replacing the address with your deployer wallet's address:
 
 ```sh
-forge script script/Deploy.s.sol --rpc-url "$XLAYER_RPC_URL" --account xlaunch-deployer --sender 0xYOUR_DEPLOYER_ADDRESS --broadcast
+forge script script/Deploy.s.sol --rpc-url "$XLAYER_RPC_URL" --account xorbit-deployer --sender 0xYOUR_DEPLOYER_ADDRESS --broadcast
 cat deployments/196.json
 ```
 
@@ -91,22 +91,22 @@ Keep the output: `launchpad`, `router` and `deployBlock` are needed next.
 Optional: publish the source on OKLink, X Layer's explorer. It needs a free OKLink API key (oklink.com, account, API); put it in place of YOUR_OKLINK_KEY. If this step fails, the deploy itself still went through:
 
 ```sh
-forge script script/Deploy.s.sol --rpc-url "$XLAYER_RPC_URL" --resume --verify --verifier oklink --verifier-url https://www.oklink.com/api/v5/explorer/contract/verify-source-code-plugin/XLAYER --verifier-api-key YOUR_OKLINK_KEY --account xlaunch-deployer --sender 0xYOUR_DEPLOYER_ADDRESS
+forge script script/Deploy.s.sol --rpc-url "$XLAYER_RPC_URL" --resume --verify --verifier oklink --verifier-url https://www.oklink.com/api/v5/explorer/contract/verify-source-code-plugin/XLAYER --verifier-api-key YOUR_OKLINK_KEY --account xorbit-deployer --sender 0xYOUR_DEPLOYER_ADDRESS
 ``` The deployer key isn't needed any more, so remove it from the server and go back to root:
 
 ```sh
-rm ~/.foundry/keystores/xlaunch-deployer
+rm ~/.foundry/keystores/xorbit-deployer
 exit
 ```
 
 ## 4. Indexer
 
 ```sh
-cd /opt/xlaunch/indexer
-sudo -u xlaunch npm ci --no-audit --no-fund
-sudo -u xlaunch mkdir -p data
-sudo -u xlaunch cp .env.example .env
-sudo -u xlaunch nano .env
+cd /opt/xorbit/indexer
+sudo -u xorbit npm ci --no-audit --no-fund
+sudo -u xorbit mkdir -p data
+sudo -u xorbit cp .env.example .env
+sudo -u xorbit nano .env
 ```
 
 Set `LAUNCHPAD` (from deployments/196.json), `START_BLOCK` (its `deployBlock`) and `CORS_ORIGINS=https://yourdomain`. Leave `HOST=127.0.0.1`.
@@ -114,38 +114,38 @@ Set `LAUNCHPAD` (from deployments/196.json), `START_BLOCK` (its `deployBlock`) a
 ## 5. Site
 
 ```sh
-cd /opt/xlaunch/web
-sudo -u xlaunch npm ci --no-audit --no-fund
-sudo -u xlaunch cp .env.example .env.production.local
-sudo -u xlaunch nano .env.production.local
+cd /opt/xorbit/web
+sudo -u xorbit npm ci --no-audit --no-fund
+sudo -u xorbit cp .env.example .env.production.local
+sudo -u xorbit nano .env.production.local
 ```
 
 Set `NEXT_PUBLIC_LAUNCHPAD`, `NEXT_PUBLIC_ROUTER` and `NEXT_PUBLIC_API_URL=https://yourdomain/api`. These are built into the site, so rebuild after any change:
 
 ```sh
-sudo -u xlaunch npm run build
+sudo -u xorbit npm run build
 ```
 
 ## 6. Start both as services
 
 ```sh
-cp /opt/xlaunch/deploy/xlaunch-indexer.service /opt/xlaunch/deploy/xlaunch-web.service /etc/systemd/system/
+cp /opt/xorbit/deploy/xorbit-indexer.service /opt/xorbit/deploy/xorbit-web.service /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now xlaunch-indexer xlaunch-web
-systemctl --no-pager status xlaunch-indexer xlaunch-web
-journalctl -u xlaunch-indexer -n 20 --no-pager
+systemctl enable --now xorbit-indexer xorbit-web
+systemctl --no-pager status xorbit-indexer xorbit-web
+journalctl -u xorbit-indexer -n 20 --no-pager
 ```
 
 Both restart on their own if they crash and start again after a reboot.
 
 ## 7. HTTPS with Caddy
 
-Replace `xlaunch.yourdomain.com` with your domain:
+Replace `xorbit.yourdomain.com` with your domain:
 
 ```sh
-DOMAIN=xlaunch.yourdomain.com
-cp /opt/xlaunch/deploy/Caddyfile /etc/caddy/Caddyfile
-sed -i "s/xlaunch.example.com/$DOMAIN/g" /etc/caddy/Caddyfile
+DOMAIN=xorbit.yourdomain.com
+cp /opt/xorbit/deploy/Caddyfile /etc/caddy/Caddyfile
+sed -i "s/xorbit.example.com/$DOMAIN/g" /etc/caddy/Caddyfile
 systemctl reload caddy
 curl -s https://$DOMAIN/api/health
 ```
@@ -157,7 +157,7 @@ The last line should print `{"ok":true,...}`. Open `https://yourdomain` in a bro
 After new commits are pushed to GitHub:
 
 ```sh
-/opt/xlaunch/deploy/update.sh
+/opt/xorbit/deploy/update.sh
 ```
 
 It pulls, reinstalls, rebuilds the site and restarts both services.
@@ -165,12 +165,12 @@ It pulls, reinstalls, rebuilds the site and restarts both services.
 ## Useful
 
 ```sh
-journalctl -u xlaunch-indexer -f
-journalctl -u xlaunch-web -f
-systemctl restart xlaunch-indexer xlaunch-web
+journalctl -u xorbit-indexer -f
+journalctl -u xorbit-web -f
+systemctl restart xorbit-indexer xorbit-web
 ```
 
-The indexer's database (`/opt/xlaunch/indexer/data`) can always be rebuilt from the chain: stop the indexer, move the `data` folder aside and start it again.
+The indexer's database (`/opt/xorbit/indexer/data`) can always be rebuilt from the chain: stop the indexer, move the `data` folder aside and start it again.
 
 On a 1 GB server, add swap before building the site:
 

@@ -4,11 +4,11 @@ import type { DatabaseSync } from "node:sqlite";
 /**
  * Coin pictures and links, uploaded from the launch form before the launch transaction.
  *
- * The coin's on-chain `image` field then holds `xlaunch:<id>`, where id is the SHA-256 of the stored
+ * The coin's on-chain `image` field then holds `xorbit:<id>`, where id is the SHA-256 of the stored
  * record, so anyone can check that what the site shows is what the creator committed to on chain.
  */
 
-export const URI_PREFIX = "xlaunch:";
+export const URI_PREFIX = "xorbit:";
 export const MAX_IMAGE_BYTES = 1_000_000;
 const KEEP_UNUSED_SECONDS = 2 * 86_400;
 
@@ -83,7 +83,7 @@ export function normalizeWebsite(v: unknown): string | null {
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 
-/** Stores an upload and returns its id and the `xlaunch:<id>` value to put in the launch. */
+/** Stores an upload and returns its id and the `xorbit:<id>` value to put in the launch. */
 export function saveUpload(db: DatabaseSync, body: UploadIn, now: number) {
   const img = readImage(body.image);
   const record = {

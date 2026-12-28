@@ -1,9 +1,9 @@
-# XLaunch behind Caddy: one domain, automatic HTTPS.
+# Xorbit behind Caddy: one domain, automatic HTTPS.
 #   https://DOMAIN/       -> the site      (127.0.0.1:3000)
 #   https://DOMAIN/api/*  -> the indexer   (127.0.0.1:8787), live events stream unbuffered
-# Replace xlaunch.example.com with your domain. www. redirects to the bare domain.
+# Replace xorbit.example.com with your domain. www. redirects to the bare domain.
 
-xlaunch.example.com {
+xorbit.example.com {
 	handle_path /api/* {
 		reverse_proxy 127.0.0.1:8787 {
 			flush_interval -1
@@ -23,6 +23,6 @@ xlaunch.example.com {
 	}
 }
 
-www.xlaunch.example.com {
-	redir https://xlaunch.example.com{uri} permanent
+www.xorbit.example.com {
+	redir https://xorbit.example.com{uri} permanent
 }

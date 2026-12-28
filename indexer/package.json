@@ -1,8 +1,8 @@
 {
-  "name": "xlaunch-indexer",
+  "name": "xorbit-indexer",
   "private": true,
   "type": "module",
-  "description": "Reads XLaunch launches and trades from Ink into SQLite and serves them to the site",
+  "description": "Reads Xorbit launches and trades from Ink into SQLite and serves them to the site",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --import tsx src/main.ts",

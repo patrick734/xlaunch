@@ -15,8 +15,8 @@ import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {ModifyLiquidityParams, SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {IV4Quoter} from "@uniswap/v4-periphery/src/interfaces/IV4Quoter.sol";
 
-import {XLaunchpad} from "../src/XLaunchpad.sol";
-import {XLaunchRouter} from "../src/XLaunchRouter.sol";
+import {XorbitLaunchpad} from "../src/XorbitLaunchpad.sol";
+import {XorbitRouter} from "../src/XorbitRouter.sol";
 
 /// Tries the things the hook must refuse: adding liquidity, exact-output swaps.
 contract Intruder is IUnlockCallback {
@@ -42,7 +42,7 @@ contract Intruder is IUnlockCallback {
     }
 }
 
-contract XLaunchTest is Test {
+contract XorbitTest is Test {
     using StateLibrary for IPoolManager;
     using PoolIdLibrary for PoolKey;
 
@@ -54,16 +54,16 @@ contract XLaunchTest is Test {
     uint160 constant FLAGS = Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_SWAP_FLAG
         | Hooks.AFTER_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
 
-    XLaunchpad pad;
-    XLaunchRouter router;
-    address owner = makeAddr("xlaunch-owner");
-    address treasury = makeAddr("xlaunch-treasury");
-    address creator = makeAddr("xlaunch-creator");
-    address alice = makeAddr("xlaunch-alice");
-    address bob = makeAddr("xlaunch-bob");
+    XorbitLaunchpad pad;
+    XorbitRouter router;
+    address owner = makeAddr("xorbit-owner");
+    address treasury = makeAddr("xorbit-treasury");
+    address creator = makeAddr("xorbit-creator");
+    address alice = makeAddr("xorbit-alice");
+    address bob = makeAddr("xorbit-bob");
 
-    function cfg() internal pure returns (XLaunchpad.Config memory) {
-        return XLaunchpad.Config({
+    function cfg() internal pure returns (XorbitLaunchpad.Config memory) {
+        return XorbitLaunchpad.Config({
             startTick: 203_000, // about 1.5 OKB starting market cap
             platformBps: 100,
             snipeBps: 5_000,
@@ -77,9 +77,9 @@ contract XLaunchTest is Test {
     function setUp() public {
         vm.createSelectFork(vm.envString("XLAYER_RPC_URL"), FORK_BLOCK);
         address hook = address(uint160(0x5e9100000000000000000000000000000000) << 14 | FLAGS);
-        deployCodeTo("XLaunchpad.sol:XLaunchpad", abi.encode(PM, owner, treasury, cfg()), hook);
-        pad = XLaunchpad(payable(hook));
-        router = new XLaunchRouter(pad);
+        deployCodeTo("XorbitLaunchpad.sol:XorbitLaunchpad", abi.encode(PM, owner, treasury, cfg()), hook);
+        pad = XorbitLaunchpad(payable(hook));
+        router = new XorbitRouter(pad);
         vm.deal(creator, 10 ether);
         vm.deal(alice, 10 ether);
         vm.deal(bob, 10 ether);
@@ -88,7 +88,7 @@ contract XLaunchTest is Test {
     function launch(uint16 buyTax, uint16 sellTax, uint256 value) internal returns (address token) {
         vm.prank(creator);
         token = pad.launch{value: value}(
-            XLaunchpad.LaunchParams({
+            XorbitLaunchpad.LaunchParams({
                 name: "Squid Ink",
                 symbol: "SQUID",
                 image: "ipfs://bafy-test",
@@ -154,18 +154,18 @@ contract XLaunchTest is Test {
     }
 
     function test_launch_rejects() public {
-        vm.expectRevert(XLaunchpad.FeeTooLow.selector);
+        vm.expectRevert(XorbitLaunchpad.FeeTooLow.selector);
         launch(0, 0, 0);
-        vm.expectRevert(XLaunchpad.TaxTooHigh.selector);
+        vm.expectRevert(XorbitLaunchpad.TaxTooHigh.selector);
         launch(1_001, 0, 0.001 ether);
-        vm.expectRevert(XLaunchpad.DevBuyTooLarge.selector);
+        vm.expectRevert(XorbitLaunchpad.DevBuyTooLarge.selector);
         launch(0, 0, 0.001 ether + 1 ether + 1);
 
-        XLaunchpad.Config memory c = cfg();
+        XorbitLaunchpad.Config memory c = cfg();
         c.paused = true;
         vm.prank(owner);
         pad.setConfig(c);
-        vm.expectRevert(XLaunchpad.LaunchesPaused.selector);
+        vm.expectRevert(XorbitLaunchpad.LaunchesPaused.selector);
         launch(0, 0, 0.001 ether);
     }
 
@@ -234,7 +234,7 @@ contract XLaunchTest is Test {
     }
 
     function set99() internal {
-        XLaunchpad.Config memory c = cfg();
+        XorbitLaunchpad.Config memory c = cfg();
         c.snipeBps = 9_900;
         vm.prank(owner);
         pad.setConfig(c);
@@ -290,7 +290,7 @@ contract XLaunchTest is Test {
         vm.expectRevert();
         router.buy{value: 0.1 ether}(token, type(uint256).max, alice, block.timestamp);
         vm.prank(alice);
-        vm.expectRevert(XLaunchRouter.Expired.selector);
+        vm.expectRevert(XorbitRouter.Expired.selector);
         router.buy{value: 0.1 ether}(token, 0, alice, block.timestamp - 1);
     }
 
@@ -316,14 +316,14 @@ contract XLaunchTest is Test {
     function test_taxesOnlyGoDown_onlyByCreator() public {
         address token = launch(300, 500, 0.001 ether);
         vm.prank(alice);
-        vm.expectRevert(XLaunchpad.NotCreator.selector);
+        vm.expectRevert(XorbitLaunchpad.NotCreator.selector);
         pad.lowerTaxes(token, 0, 0);
 
         vm.startPrank(creator);
-        vm.expectRevert(XLaunchpad.TaxCanOnlyGoDown.selector);
+        vm.expectRevert(XorbitLaunchpad.TaxCanOnlyGoDown.selector);
         pad.lowerTaxes(token, 301, 500);
         pad.lowerTaxes(token, 100, 0);
-        vm.expectRevert(XLaunchpad.TaxCanOnlyGoDown.selector);
+        vm.expectRevert(XorbitLaunchpad.TaxCanOnlyGoDown.selector);
         pad.lowerTaxes(token, 100, 1);
         vm.stopPrank();
 
@@ -352,7 +352,7 @@ contract XLaunchTest is Test {
         pad.claim(creator);
         assertEq(creator.balance - before, 0.03 ether);
         assertEq(pad.owed(creator), 0);
-        vm.expectRevert(XLaunchpad.NothingToClaim.selector);
+        vm.expectRevert(XorbitLaunchpad.NothingToClaim.selector);
         pad.claim(creator);
 
         pad.claim(treasury);
@@ -389,9 +389,9 @@ contract XLaunchTest is Test {
     function test_onlyPoolManagerCallsHooks() public {
         address token = launch(0, 0, 0.001 ether);
         PoolKey memory key = pad.poolKey(token);
-        vm.expectRevert(XLaunchpad.NotPoolManager.selector);
+        vm.expectRevert(XorbitLaunchpad.NotPoolManager.selector);
         pad.beforeSwap(alice, key, SwapParams({zeroForOne: true, amountSpecified: -1, sqrtPriceLimitX96: 0}), "");
-        vm.expectRevert(XLaunchpad.NotPoolManager.selector);
+        vm.expectRevert(XorbitLaunchpad.NotPoolManager.selector);
         pad.unlockCallback("");
         vm.deal(address(this), 1 ether);
         (bool ok,) = address(pad).call{value: 1}("");
@@ -401,22 +401,22 @@ contract XLaunchTest is Test {
     // ------------------------------------------------------------------ owner
 
     function test_configLimits() public {
-        XLaunchpad.Config memory c = cfg();
+        XorbitLaunchpad.Config memory c = cfg();
         c.platformBps = 201;
         vm.prank(owner);
-        vm.expectRevert(XLaunchpad.BadConfig.selector);
+        vm.expectRevert(XorbitLaunchpad.BadConfig.selector);
         pad.setConfig(c);
 
         c = cfg();
         c.snipeBps = 9_901;
         vm.prank(owner);
-        vm.expectRevert(XLaunchpad.BadConfig.selector);
+        vm.expectRevert(XorbitLaunchpad.BadConfig.selector);
         pad.setConfig(c);
 
         c = cfg();
         c.startTick = 203_001;
         vm.prank(owner);
-        vm.expectRevert(XLaunchpad.BadConfig.selector);
+        vm.expectRevert(XorbitLaunchpad.BadConfig.selector);
         pad.setConfig(c);
 
         vm.prank(alice);
@@ -426,7 +426,7 @@ contract XLaunchTest is Test {
 
     function test_configChangeLeavesLiveCoinsAlone() public {
         address token = launch(0, 0, 0.001 ether);
-        XLaunchpad.Config memory c = cfg();
+        XorbitLaunchpad.Config memory c = cfg();
         c.platformBps = 200;
         vm.prank(owner);
         pad.setConfig(c);
@@ -437,7 +437,7 @@ contract XLaunchTest is Test {
     receive() external payable {}
 }
 
-contract XLaunchFuzzTest is XLaunchTest {
+contract XorbitFuzzTest is XorbitTest {
     /// Any mix of buys and sells: fees are booked exactly, the claim tokens always cover what is owed,
     /// and a round trip never returns more OKB than went in.
     function testFuzz_roundTrips(uint96 a, uint96 b, uint16 buyTax, uint16 sellTax, uint32 wait) public {

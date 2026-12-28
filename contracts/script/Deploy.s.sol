@@ -5,21 +5,21 @@ import {Script, console2} from "forge-std/Script.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 
-import {XLaunchpad} from "../src/XLaunchpad.sol";
-import {XLaunchRouter} from "../src/XLaunchRouter.sol";
+import {XorbitLaunchpad} from "../src/XorbitLaunchpad.sol";
+import {XorbitRouter} from "../src/XorbitRouter.sol";
 
-/// Deploys XLaunchpad (at a CREATE2 address carrying its hook permission bits) and XLaunchRouter.
+/// Deploys XorbitLaunchpad (at a CREATE2 address carrying its hook permission bits) and XorbitRouter.
 /// Every setting comes from the environment; see .env.example. Sign with a keystore:
 ///   forge script script/Deploy.s.sol --rpc-url xlayer --account <name> --sender <address> --broadcast
 contract Deploy is Script {
     uint160 constant FLAGS = Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_SWAP_FLAG
         | Hooks.AFTER_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
 
-    function run() external returns (XLaunchpad pad, XLaunchRouter router) {
+    function run() external returns (XorbitLaunchpad pad, XorbitRouter router) {
         IPoolManager pm = IPoolManager(vm.envAddress("POOL_MANAGER"));
         address owner = vm.envAddress("OWNER");
         address treasury = vm.envAddress("TREASURY");
-        XLaunchpad.Config memory cfg = XLaunchpad.Config({
+        XorbitLaunchpad.Config memory cfg = XorbitLaunchpad.Config({
             startTick: int24(vm.envInt("START_TICK")),
             platformBps: uint16(vm.envUint("PLATFORM_BPS")),
             snipeBps: uint16(vm.envUint("SNIPE_BPS")),
@@ -31,14 +31,14 @@ contract Deploy is Script {
         require(address(pm).code.length > 0, "POOL_MANAGER has no code on this chain");
 
         bytes memory initCode =
-            abi.encodePacked(type(XLaunchpad).creationCode, abi.encode(pm, owner, treasury, cfg));
+            abi.encodePacked(type(XorbitLaunchpad).creationCode, abi.encode(pm, owner, treasury, cfg));
         (bytes32 salt, address predicted) = mine(keccak256(initCode));
         console2.log("hook address", predicted);
 
         vm.startBroadcast();
-        pad = new XLaunchpad{salt: salt}(pm, owner, treasury, cfg);
+        pad = new XorbitLaunchpad{salt: salt}(pm, owner, treasury, cfg);
         require(address(pad) == predicted, "hook address mismatch");
-        router = new XLaunchRouter(pad);
+        router = new XorbitRouter(pad);
         vm.stopBroadcast();
 
         string memory o = "deployment";

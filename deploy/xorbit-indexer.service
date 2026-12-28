@@ -1,13 +1,13 @@
 [Unit]
-Description=XLaunch indexer (X Layer launches and trades -> SQLite + API on 127.0.0.1:8787)
+Description=Xorbit indexer (X Layer launches and trades -> SQLite + API on 127.0.0.1:8787)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=xlaunch
-Group=xlaunch
-WorkingDirectory=/opt/xlaunch/indexer
+User=xorbit
+Group=xorbit
+WorkingDirectory=/opt/xorbit/indexer
 ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning --env-file=.env --import tsx src/main.ts
 Restart=always
 RestartSec=5
@@ -17,7 +17,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/xlaunch/indexer/data
+ReadWritePaths=/opt/xorbit/indexer/data
 
 [Install]
 WantedBy=multi-user.target

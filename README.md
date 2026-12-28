@@ -1,11 +1,11 @@
-# xLaunch
+# Xorbit
 
 A coin launchpad for [X Layer](https://web3.okx.com/xlayer) (chain 196, gas paid in OKB). No bonding curve: each launch puts a new coin straight into a Uniswap v4 pool with locked liquidity, paired with OKB, in one transaction. Creators set a buy tax and a sell tax that is paid to them in OKB.
 
-xLaunch is an independent project. It is not made by or affiliated with OKX, X Layer or Uniswap.
+Xorbit is an independent project. It is not made by or affiliated with OKX, X Layer or Uniswap.
 
 ```
-contracts/   Foundry: XLaunchToken, XLaunchpad (launcher + Uniswap v4 hook), XLaunchRouter
+contracts/   Foundry: XorbitToken, XorbitLaunchpad (launcher + Uniswap v4 hook), XorbitRouter
 indexer/     Node 22: follows the chain into SQLite, serves JSON + a live event stream
 web/         Next.js: launches board, coin pages with charts and trading, two-step launch form, analytics, earnings; light and dark themes
 ```
@@ -14,7 +14,7 @@ web/         Next.js: launches board, coin pages with charts and trading, two-st
 
 ## How a launch works
 
-1. `XLaunchpad.launch` mints a fixed 1,000,000,000 supply ERC-20 (no owner, no mint, no tax code in the token).
+1. `XorbitLaunchpad.launch` mints a fixed 1,000,000,000 supply ERC-20 (no owner, no mint, no tax code in the token).
 2. It opens an OKB/coin Uniswap v4 pool at the configured starting price (`START_TICK`, about 55 OKB market cap by default, about $4,700 at $85 per OKB).
 3. The whole supply goes in as one-sided liquidity from that price upwards. The launchpad owns the position and has no way to remove it, so the liquidity is locked for good.
 4. Optionally the creator buys in the same transaction (the dev buy, capped by `MAX_DEV_BUY_WEI`).
@@ -29,7 +29,7 @@ All fees are taken in OKB by the launchpad, which is the pool's hook:
 | Creator fee (buy tax / sell tax) | Coin creator | Set at launch, up to 10% each. The site's launch form sets one creator fee for both sides. The creator can lower them, never raise them. |
 | Anti-sniper fee | Treasury | Buys only. Starts at `SNIPE_BPS` (99% by default) at launch, falls to zero over `SNIPE_WINDOW_SECONDS`. The whole fee on a buy never passes 99%; the anti-sniper part shrinks to fit. It goes to the treasury so a creator gains nothing by sniping their own coin. |
 
-Fees are booked as the PoolManager's OKB claim tokens and paid out with `claim(account)`, which anyone can call; the OKB always goes to `account`. Only exact-input swaps are accepted. Coins trade through `XLaunchRouter`, or Uniswap's own Universal Router and Quoter.
+Fees are booked as the PoolManager's OKB claim tokens and paid out with `claim(account)`, which anyone can call; the OKB always goes to `account`. Only exact-input swaps are accepted. Coins trade through `XorbitRouter`, or Uniswap's own Universal Router and Quoter.
 
 ## Status
 
@@ -59,7 +59,7 @@ node script/export-abi.mjs
 Copy `contracts/.env.example` to `contracts/.env` and fill in `OWNER` (a multisig) and `TREASURY`. Import the deployer key into an encrypted Foundry keystore (it prompts for the key; never paste it into a file or chat):
 
 ```sh
-cast wallet import xlaunch-deployer --interactive
+cast wallet import xorbit-deployer --interactive
 ```
 
 Then:
@@ -67,7 +67,7 @@ Then:
 ```sh
 cd contracts
 set -a; source .env; set +a
-forge script script/Deploy.s.sol --rpc-url xlayer --account xlaunch-deployer --sender <deployer address> --broadcast
+forge script script/Deploy.s.sol --rpc-url xlayer --account xorbit-deployer --sender <deployer address> --broadcast
 ```
 
 Addresses and the deploy block are written to `contracts/deployments/196.json`. Gas is paid in OKB.
@@ -93,7 +93,7 @@ Optional settings: `NATIVE_USD` (price sources tried in order: `okx`, `geckoterm
 
 ### Coin pictures and links
 
-The launch form sends the picture (shrunk to a 512px square WebP in the browser) and the X, Telegram and website links to `POST /uploads` before the launch transaction. The indexer checks the picture really is a PNG, JPEG, GIF or WebP, normalises the links, and stores them under the SHA-256 of the record. The coin's on-chain `image` field is then `xlaunch:<that hash>`, so what the site shows is exactly what the creator committed to on chain. Uploads that no launch used are deleted after two days. Coins launched straight from the contract can still use an `https://` or `ipfs://` image link.
+The launch form sends the picture (shrunk to a 512px square WebP in the browser) and the X, Telegram and website links to `POST /uploads` before the launch transaction. The indexer checks the picture really is a PNG, JPEG, GIF or WebP, normalises the links, and stores them under the SHA-256 of the record. The coin's on-chain `image` field is then `xorbit:<that hash>`, so what the site shows is exactly what the creator committed to on chain. Uploads that no launch used are deleted after two days. Coins launched straight from the contract can still use an `https://` or `ipfs://` image link.
 
 ## Site
 
@@ -105,7 +105,7 @@ npm run build
 npm start
 ```
 
-Set `NEXT_PUBLIC_LAUNCHPAD`, `NEXT_PUBLIC_ROUTER` and `NEXT_PUBLIC_API_URL`. `NEXT_PUBLIC_SITE_NAME` sets the name shown everywhere. `NEXT_PUBLIC_SITE_URL` (e.g. https://xlaunch.fun) is used for share previews and the sitemap. Optional `NEXT_PUBLIC_OPERATOR`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_GOVERNING_LAW`, `NEXT_PUBLIC_X_URL` and `NEXT_PUBLIC_TELEGRAM_URL` fill in the Terms, Privacy and footer. Pages: /docs (fees read live from the contract), /terms, /privacy, plus a first-visit welcome that asks people to accept the Terms. Logo files for socials are in `web/public/brand/`. Wallets: any browser wallet (EIP-6963). Coins without a picture get a generated block pattern. Amounts show in dollars when the indexer has an OKB/USD price, otherwise in OKB. `NEXT_PUBLIC_NATIVE_SYMBOL` (OKB) and `NEXT_PUBLIC_BUY_PRESETS` (0.2,1,2,10) set the coin name and the quick-buy amounts.
+Set `NEXT_PUBLIC_LAUNCHPAD`, `NEXT_PUBLIC_ROUTER` and `NEXT_PUBLIC_API_URL`. `NEXT_PUBLIC_SITE_NAME` sets the name shown everywhere. `NEXT_PUBLIC_SITE_URL` (e.g. https://xorbit.fun) is used for share previews and the sitemap. Optional `NEXT_PUBLIC_OPERATOR`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_GOVERNING_LAW`, `NEXT_PUBLIC_X_URL` and `NEXT_PUBLIC_TELEGRAM_URL` fill in the Terms, Privacy and footer. Pages: /docs (fees read live from the contract), /terms, /privacy, plus a first-visit welcome that asks people to accept the Terms. Logo files for socials are in `web/public/brand/`. Wallets: any browser wallet (EIP-6963). Coins without a picture get a generated block pattern. Amounts show in dollars when the indexer has an OKB/USD price, otherwise in OKB. `NEXT_PUBLIC_NATIVE_SYMBOL` (OKB) and `NEXT_PUBLIC_BUY_PRESETS` (0.2,1,2,10) set the coin name and the quick-buy amounts.
 
 ## Local demo on a fork
 

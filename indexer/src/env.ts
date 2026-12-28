@@ -10,7 +10,7 @@ const schema = z.object({
   CONFIRMATIONS: z.coerce.bigint().default(2n),
   BATCH_BLOCKS: z.coerce.bigint().default(1000n),
   POLL_MS: z.coerce.number().int().min(200).default(1500),
-  DB_PATH: z.string().default("./data/xlaunch.db"),
+  DB_PATH: z.string().default("./data/xorbit.db"),
   HOST: z.string().default("127.0.0.1"),
   PORT: z.coerce.number().int().default(8787),
   CORS_ORIGINS: z.string().default("http://localhost:3000").transform((s) => s.split(",").map((o) => o.trim())),

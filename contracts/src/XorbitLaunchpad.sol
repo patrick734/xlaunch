@@ -20,12 +20,12 @@ import {ModifyLiquidityParams, SwapParams} from "@uniswap/v4-core/src/types/Pool
 import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 import {LiquidityAmounts} from "@uniswap/v4-periphery/src/libraries/LiquidityAmounts.sol";
 
-import {XLaunchToken} from "./XLaunchToken.sol";
+import {XorbitToken} from "./XorbitToken.sol";
 
-/// @title XLaunchpad
+/// @title XorbitLaunchpad
 /// @notice Launches a coin straight into a Uniswap v4 OKB pool on X Layer, in one transaction, and is that pool's hook.
 ///
-/// Launch: mints a fixed-supply XLaunchToken, opens an OKB/token pool at the configured starting price and adds the whole
+/// Launch: mints a fixed-supply XorbitToken, opens an OKB/token pool at the configured starting price and adds the whole
 /// supply as one-sided liquidity from that price upwards. The liquidity is owned by this contract, which has no way to
 /// remove it, so it is locked for good. The creator may buy in the same transaction (the "dev buy").
 ///
@@ -38,7 +38,7 @@ import {XLaunchToken} from "./XLaunchToken.sol";
 ///     creator gains nothing by sniping their own coin.
 /// Fees are held as the PoolManager's OKB claim tokens (ERC-6909), so taking a fee never moves OKB mid-swap and never
 /// depends on how much OKB the PoolManager holds. `claim` turns them back into OKB. Only exact-input swaps are supported.
-contract XLaunchpad is IHooks, IUnlockCallback, Ownable2Step {
+contract XorbitLaunchpad is IHooks, IUnlockCallback, Ownable2Step {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
     using SafeERC20 for IERC20;
@@ -200,7 +200,7 @@ contract XLaunchpad is IHooks, IUnlockCallback, Ownable2Step {
         if (devBuy > cfg.maxDevBuy) revert DevBuyTooLarge();
 
         bytes32 salt = keccak256(abi.encode(msg.sender, launchCount[msg.sender]++));
-        token = address(new XLaunchToken{salt: salt}(p.name, p.symbol, SUPPLY, address(this)));
+        token = address(new XorbitToken{salt: salt}(p.name, p.symbol, SUPPLY, address(this)));
 
         coins[token] = Coin({
             creator: msg.sender,

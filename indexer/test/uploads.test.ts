@@ -34,7 +34,7 @@ test("uploads are content-addressed and only real images are kept", () => {
   const a = saveUpload(db, { image: png, x: "@a" }, 1000);
   const b = saveUpload(db, { image: png, x: "a" }, 2000);
   assert.equal(a.id, b.id);
-  assert.match(a.uri, /^xlaunch:[0-9a-f]{64}$/);
+  assert.match(a.uri, /^xorbit:[0-9a-f]{64}$/);
   assert.throws(() => saveUpload(db, { image: `data:image/png;base64,${Buffer.from("<svg onload=alert(1)>").toString("base64")}` }, 1), UploadError);
   assert.throws(() => saveUpload(db, {}, 1), UploadError);
   pruneUploads(db, 1000 + 3 * 86400);

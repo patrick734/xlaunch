@@ -1,0 +1,23 @@
+[Unit]
+Description=Xorbit site (Next.js on 127.0.0.1:3000)
+After=network-online.target xorbit-indexer.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xorbit
+Group=xorbit
+WorkingDirectory=/opt/xorbit/web
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+ExecStart=/opt/xorbit/web/node_modules/.bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/xorbit/web/.next
+
+[Install]
+WantedBy=multi-user.target

@@ -10,16 +10,16 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 
-import {XLaunchpad} from "./XLaunchpad.sol";
+import {XorbitLaunchpad} from "./XorbitLaunchpad.sol";
 
-/// @title XLaunchRouter
-/// @notice Buys and sells XLaunch coins against their Uniswap v4 pools, with a minimum-out and a deadline.
+/// @title XorbitRouter
+/// @notice Buys and sells Xorbit coins against their Uniswap v4 pools, with a minimum-out and a deadline.
 ///         Holds nothing between calls. Coins also trade through Uniswap's own Universal Router (exact-input swaps).
-contract XLaunchRouter is IUnlockCallback {
+contract XorbitRouter is IUnlockCallback {
     using SafeERC20 for IERC20;
 
     IPoolManager public immutable poolManager;
-    XLaunchpad public immutable launchpad;
+    XorbitLaunchpad public immutable launchpad;
 
     error NotPoolManager();
     error Expired();
@@ -35,7 +35,7 @@ contract XLaunchRouter is IUnlockCallback {
         address to;
     }
 
-    constructor(XLaunchpad launchpad_) {
+    constructor(XorbitLaunchpad launchpad_) {
         launchpad = launchpad_;
         poolManager = launchpad_.poolManager();
     }

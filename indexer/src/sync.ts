@@ -17,7 +17,7 @@ export function makeClient(env: Env): PublicClient {
   }) as PublicClient;
 }
 
-/** Follows the chain and stores XLaunch events. Never stops on its own; errors are logged and retried. */
+/** Follows the chain and stores Xorbit events. Never stops on its own; errors are logged and retried. */
 export async function follow(env: Env, db: DatabaseSync, client: PublicClient, feed: Feed, signal: AbortSignal) {
   const chainId = await client.getChainId();
   if (chainId !== env.CHAIN_ID) throw new Error(`RPC is on chain ${chainId}, expected ${env.CHAIN_ID}`);
