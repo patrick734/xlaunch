@@ -1,0 +1,23 @@
+[Unit]
+Description=XLaunch site (Next.js on 127.0.0.1:3000)
+After=network-online.target xlaunch-indexer.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xlaunch
+Group=xlaunch
+WorkingDirectory=/opt/xlaunch/web
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+ExecStart=/opt/xlaunch/web/node_modules/.bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/xlaunch/web/.next
+
+[Install]
+WantedBy=multi-user.target

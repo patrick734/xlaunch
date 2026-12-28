@@ -1,0 +1,22 @@
+{
+  "name": "xlaunch-indexer",
+  "private": true,
+  "type": "module",
+  "description": "Reads XLaunch launches and trades from Ink into SQLite and serves them to the site",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --import tsx src/main.ts",
+    "seed-fork": "tsx scripts/seed-fork.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "viem": "2.58.14",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}
