@@ -36,20 +36,12 @@ node -v
 
 ## 2. A user for Xorbit, and the code
 
-The repo is private, so the server gets its own read-only deploy key.
+The repo is public, so the server clones it directly.
 
 ```sh
 useradd --system --create-home --home-dir /var/lib/xorbit --shell /bin/bash xorbit
-sudo -u xorbit mkdir -p -m 700 /var/lib/xorbit/.ssh
-sudo -u xorbit ssh-keygen -t ed25519 -N "" -f /var/lib/xorbit/.ssh/id_ed25519 -C xorbit-vps
-cat /var/lib/xorbit/.ssh/id_ed25519.pub
-```
-
-Copy the printed line into GitHub: **patrick734/xorbit → Settings → Deploy keys → Add deploy key** (leave "Allow write access" off). Then:
-
-```sh
 mkdir -p /opt/xorbit && chown xorbit:xorbit /opt/xorbit
-sudo -u xorbit bash -c 'ssh-keyscan github.com >> ~/.ssh/known_hosts && git clone git@github.com:patrick734/xorbit.git /opt/xorbit'
+sudo -u xorbit git clone https://github.com/patrick734/xlaunch.git /opt/xorbit
 ```
 
 ## 3. Deploy the contracts (once)
